@@ -67,6 +67,10 @@ class JsoncError(ValueError):
     pass
 
 
+class SeveralBars(JsoncError):
+    """The config is a top-level array with one object per bar."""
+
+
 class Node:
     """A parsed JSONC value that remembers where it sits in the text."""
 
@@ -164,6 +168,8 @@ def parse(text):
     parser.skip()
     if parser.i != len(text):
         parser.fail("unexpected text after the config")
+    if node.items is not None:
+        raise SeveralBars("several bars in one file (a top-level array) are not supported")
     if node.members is None:
         raise JsoncError("the top level is not a single bar object")
     return node
@@ -470,6 +476,8 @@ def config_problems(widgets, text):
     """Problems with config.jsonc that stop the edit, or [] when it can be edited."""
     try:
         root = parse(text)
+    except SeveralBars as error:
+        return [f"{show(CONFIG)} holds {error}"]
     except JsoncError as error:
         return [f"{show(CONFIG)} is not valid JSONC ({error}); fix it first"]
     right = member(root, "modules-right")
@@ -484,7 +492,12 @@ def config_problems(widgets, text):
     return problems
 
 
-def install_preflight(widgets):
+def launcher_installed(widget):
+    link = BIN / widget
+    return link.is_file() and os.access(link, os.X_OK)
+
+
+def install_preflight(widgets, script):
     failures = []  # (widget or None, message)
     warnings = []
     if gtk4_missing():
@@ -504,6 +517,10 @@ def install_preflight(widgets):
         if (link.exists() or link.is_symlink()) and not link.is_symlink():
             failures.append((None, f"{show(link)} exists and is not a symlink; move it away and run again"))
     if "eureka" in widgets:
+        if "eurekabutwwkd" not in widgets and not launcher_installed("eurekabutwwkd"):
+            fix = " ".join(widget for widget in WIDGETS if widget in widgets or widget == "eurekabutwwkd")
+            failures.append(("eureka", "eureka: eurekabutwwkd is not installed (eureka saves each finished idea there); "
+                                       f"run: {script} {fix}"))
         if not shutil.which("crontab"):
             failures.append(("eureka", "eureka: crontab not found (sudo pacman -S --needed cronie)"))
         if not shutil.which("systemctl") or subprocess.run(
@@ -519,7 +536,7 @@ def install_preflight(widgets):
 
 
 def install(widgets, script):
-    failures, warnings = install_preflight(widgets)
+    failures, warnings = install_preflight(widgets, script)
     for warning in warnings:
         print(f"warning: {warning}", file=sys.stderr)
     if failures:
@@ -587,10 +604,17 @@ def crontab_without_eureka():
         print("removed eureka's @reboot line from the crontab (queued ideas stay in its notes)")
 
 
-def uninstall(widgets):
+def uninstall(widgets, script):
+    if "eurekabutwwkd" in widgets and "eureka" not in widgets and launcher_installed("eureka"):
+        print("Cannot uninstall; nothing was changed: eureka is still installed and saves each finished idea "
+              f"through eurekabutwwkd. Remove both: {script} eureka eurekabutwwkd", file=sys.stderr)
+        return 1
     if CONFIG.is_file():
         try:
             parse(read(CONFIG))
+        except SeveralBars as error:
+            print(f"Cannot uninstall; nothing was changed: {show(CONFIG)} holds {error}", file=sys.stderr)
+            return 1
         except (JsoncError, UnicodeDecodeError) as error:
             print(f"Cannot uninstall; nothing was changed: {show(CONFIG)} is not valid JSONC ({error})", file=sys.stderr)
             return 1
@@ -643,7 +667,7 @@ def main(argv):
         print(usage, file=sys.stderr)
         return 2
     widgets = [widget for widget in WIDGETS if widget in names] or list(WIDGETS)
-    return install(widgets, script) if action == "install" else uninstall(widgets)
+    return install(widgets, script) if action == "install" else uninstall(widgets, script)
 
 
 if __name__ == "__main__":

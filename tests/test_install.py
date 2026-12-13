@@ -171,9 +171,9 @@ class InstallerTest(unittest.TestCase):
         self.install()
         expected = self.read("config")
         orders = [
-            [["gkeep"], ["eureka"], ["eurekabutwwkd"]],
+            [["gkeep"], ["eurekabutwwkd"], ["eureka"]],
             [["eurekabutwwkd"], ["eureka"], ["gkeep"]],
-            [["eureka"], ["eurekabutwwkd", "gkeep"]],
+            [["eureka", "eurekabutwwkd"], ["gkeep"]],
             [["eurekabutwwkd", "gkeep"], ["eureka"]],
             [["eurekabutwwkd", "eureka", "gkeep"]],
         ]
@@ -188,7 +188,7 @@ class InstallerTest(unittest.TestCase):
                 self.assert_installed(WIDGETS)
 
     def test_each_subset_keeps_the_fixed_order(self):
-        for subset in (["gkeep"], ["eureka"], ["eurekabutwwkd"], ["eurekabutwwkd", "gkeep"], ["eureka", "eurekabutwwkd"]):
+        for subset in (["gkeep"], ["eurekabutwwkd"], ["eurekabutwwkd", "gkeep"], ["eureka", "eurekabutwwkd"]):
             with self.subTest(subset=subset):
                 self.path("config").write_bytes(self.original["config"])
                 self.install(*subset)
@@ -213,9 +213,9 @@ class InstallerTest(unittest.TestCase):
     def test_without_tray_the_chips_go_first(self):
         text = self.original["config"].decode().replace('    "group/tray-expander",\n', "", 1)
         self.write("config", text.encode())
-        self.install("eureka")
+        self.install("eurekabutwwkd")
         self.install("gkeep")
-        self.assertEqual(self.config()["modules-right"][:3], ["custom/gkeep", "custom/eureka", "bluetooth"])
+        self.assertEqual(self.config()["modules-right"][:3], ["custom/gkeep", "custom/eurekabutwwkd", "bluetooth"])
         self.uninstall()
         self.assertEqual(self.read("config"), text.encode())
 
@@ -319,6 +319,39 @@ class InstallerTest(unittest.TestCase):
         self.assertIn("hyprland.conf not found", result.stderr)
         self.assertNotIn("install.sh gkeep eurekabutwwkd", result.stderr)
 
+    def test_eureka_without_eurekabutwwkd_is_refused(self):
+        before = self.snapshot()
+        result = self.install("gkeep", "eureka", ok=False)
+        self.assert_refused(result, before)
+        self.assertIn("eurekabutwwkd is not installed", result.stderr)
+        self.assertIn("install.sh gkeep eureka eurekabutwwkd\n", result.stderr)
+        self.assertIn("install.sh gkeep\n", result.stderr)
+        self.install("eurekabutwwkd")
+        self.install("eureka")
+        self.assert_installed(["eureka", "eurekabutwwkd"])
+
+    def test_eurekabutwwkd_stays_while_eureka_is_installed(self):
+        self.install()
+        before = self.snapshot()
+        result = self.uninstall("eurekabutwwkd", ok=False)
+        self.assert_refused(result, before)
+        self.assertIn("uninstall.sh eureka eurekabutwwkd", result.stderr)
+        self.uninstall("eureka")
+        self.uninstall("eurekabutwwkd")
+        self.assert_installed(["gkeep"])
+
+    def test_several_bars_in_one_file_are_refused(self):
+        text = "[\n" + self.original["config"].decode().rstrip() + ",\n" + self.original["config"].decode() + "]\n"
+        self.write("config", text.encode())
+        for action in (self.install, self.uninstall):
+            with self.subTest(action=action.__name__):
+                before = self.snapshot()
+                result = action(ok=False)
+                self.assert_refused(result, before)
+                self.assertIn("config.jsonc holds several bars in one file (a top-level array) are not supported",
+                              result.stderr)
+                self.assertNotIn("not valid JSONC", result.stderr)
+
     def test_unknown_widget_is_a_usage_error(self):
         before = self.snapshot()
         result = self.install("gkeep", "nope", ok=False)
@@ -360,12 +393,12 @@ class InstallerTest(unittest.TestCase):
         self.install("gkeep")
         unrelated = "\n#unrelated {\n  color: red;\n}\n"
         self.path("style").write_bytes(self.read("style") + unrelated.encode())
-        self.install("eureka")
+        self.install("eurekabutwwkd")
         self.uninstall("gkeep")
         style = self.read("style").decode()
         self.assertNotIn("#custom-gkeep", style)
         self.assertIn(unrelated, style)
-        self.assertIn("#custom-eureka {", style)
+        self.assertIn("#custom-eurekabutwwkd {", style)
         self.assertTrue(style.startswith(self.original["style"].decode()))
 
     def test_uninstall_removes_only_the_eureka_crontab_line(self):
