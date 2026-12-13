@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.veigapunk.eureka",
+  "name": "eureka",
+  "version": "1.0.0",
+  "author": "VeigaPunk",
+  "license": "MIT",
+  "description": "Local post-it notes on the bar. Click, paste, and save. New ideas run in OMP after reboot.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "eureka",
+    "description": "Paste a local note, or open the list with day:month stamps.",
+    "category": "Productivity",
+    "aliases": ["eureka", "notes", "post-it"],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

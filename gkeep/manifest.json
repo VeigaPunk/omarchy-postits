@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.veigapunk.gkeep",
+  "name": "gkeep",
+  "version": "1.0.0",
+  "author": "VeigaPunk",
+  "license": "MIT",
+  "description": "Local post-it notes on the bar. Click, paste, and save. Nothing is sent off the machine.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "gkeep",
+    "description": "Paste a local note, or open the list with day:month stamps.",
+    "category": "Productivity",
+    "aliases": ["gkeep", "notes", "post-it"],
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

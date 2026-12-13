@@ -1,0 +1,13 @@
+#custom-eurekabutwwkd {
+  font-size: 12px;
+  font-family: "JetBrainsMonoNL Nerd Font Mono";
+  min-width: 0;
+  margin: 0 8px 0 4px;
+  padding: 2px 4px 2px 21px;
+  background-image: url('eurekabutwwkd.svg');
+  background-repeat: no-repeat;
+  background-position: 4px center;
+  background-size: 12px 12px;
+  color: #002FA7;
+  border-radius: 4px;
+}

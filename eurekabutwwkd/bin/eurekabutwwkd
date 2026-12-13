@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+if sys.argv[1:2] == ["waybar"]:
+    # Waybar hides the chip when this prints nothing or exits non-zero, and it stays hidden
+    # until the next refresh. Keep the chip on the bar and say what broke instead; the guard
+    # sits here so it also covers a package that fails to import (a half-written source file).
+    try:
+        from eurekabutwwkd.cli import main
+
+        raise SystemExit(main())
+    except Exception as error:
+        import json
+        import traceback
+
+        traceback.print_exc()
+        tip = f"eurekabutwwkd cannot show its notes\n{type(error).__name__}: {error}"
+        print(json.dumps({"text": "!", "tooltip": tip, "class": "error"}, ensure_ascii=False), flush=True)
+        raise SystemExit(0)
+
+from eurekabutwwkd.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())
