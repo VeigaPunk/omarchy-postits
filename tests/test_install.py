@@ -348,7 +348,7 @@ class InstallerTest(unittest.TestCase):
                 before = self.snapshot()
                 result = action(ok=False)
                 self.assert_refused(result, before)
-                self.assertIn("config.jsonc holds several bars in one file (a top-level array) are not supported",
+                self.assertIn("config.jsonc defines several bars (a top-level array); only one bar per file is supported",
                               result.stderr)
                 self.assertNotIn("not valid JSONC", result.stderr)
 

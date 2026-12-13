@@ -169,7 +169,7 @@ def parse(text):
     if parser.i != len(text):
         parser.fail("unexpected text after the config")
     if node.items is not None:
-        raise SeveralBars("several bars in one file (a top-level array) are not supported")
+        raise SeveralBars("several bars (a top-level array); only one bar per file is supported")
     if node.members is None:
         raise JsoncError("the top level is not a single bar object")
     return node
@@ -477,7 +477,7 @@ def config_problems(widgets, text):
     try:
         root = parse(text)
     except SeveralBars as error:
-        return [f"{show(CONFIG)} holds {error}"]
+        return [f"{show(CONFIG)} defines {error}"]
     except JsoncError as error:
         return [f"{show(CONFIG)} is not valid JSONC ({error}); fix it first"]
     right = member(root, "modules-right")
@@ -613,7 +613,7 @@ def uninstall(widgets, script):
         try:
             parse(read(CONFIG))
         except SeveralBars as error:
-            print(f"Cannot uninstall; nothing was changed: {show(CONFIG)} holds {error}", file=sys.stderr)
+            print(f"Cannot uninstall; nothing was changed: {show(CONFIG)} defines {error}", file=sys.stderr)
             return 1
         except (JsoncError, UnicodeDecodeError) as error:
             print(f"Cannot uninstall; nothing was changed: {show(CONFIG)} is not valid JSONC ({error})", file=sys.stderr)
